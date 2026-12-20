@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moroland Launcher</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <div id="fondo">
+    <video id="videoFondo" src="../../assets/video/fondo_menu.mp4" autoplay loop muted playsinline preload="auto"></video>
+    <div class="fondo-capa"></div>
+    <div class="fondo-brillo"></div>
+  </div>
+
+  <div id="app">
+    <aside class="lateral">
+      <div class="marca">
+        <img src="../../assets/images/depmoron.png" alt="Escudo Moroland" class="escudo">
+        <div class="marca-texto">
+          <span class="marca-titulo">MOROLAND</span>
+          <span class="marca-sub">Launcher premium</span>
+        </div>
+      </div>
+
+      <nav class="navegacion">
+        <button class="nav-item activo" data-vista="inicio">
+          <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Inicio</span>
+        </button>
+        <button class="nav-item" data-vista="ajustes">
+          <svg viewBox="0 0 24 24"><path d="M19.4 13a7.9 7.9 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a8 8 0 0 0-1.7-1L15 3h-4l-.3 2.9a8 8 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.9 7.9 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a8 8 0 0 0 1.7 1L11 21h4l.3-2.9a8 8 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 -1)"/></svg>
+          <span>Ajustes</span>
+        </button>
+        <button class="nav-item" data-vista="consola">
+          <svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm2 4v2h8V8zm0 4v2h5v-2zm8 3-2 2 2 2 1.4-1.4L14.8 17l.6-.6-1.4-1.4zm-8 1v2h4v-2z"/></svg>
+          <span>Consola</span>
+        </button>
+      </nav>
+
+      <div class="lateral-pie">
+        <div class="tarjeta-cuenta-mini" id="cuentaMini">
+          <div class="avatar" id="avatarMini">
+            <img id="avatarImg" src="../../resources_profile_icon.png" alt="">
+          </div>
+          <div class="cuenta-mini-texto">
+            <strong id="nombreMini">Sin iniciar sesión</strong>
+            <span id="estadoMini">Cuenta Microsoft</span>
+          </div>
+        </div>
+        <div class="version-mini" id="versionMini">v1.0.0 · MC 26.2 · NeoForge 26.2.0.95</div>
+      </div>
+    </aside>
+
+    <div class="contenido">
+      <header class="barra-ventana">
+        <div class="barra-titulo" id="tituloSeccion">Inicio</div>
+        <div class="barra-derecha">
+          <button class="btn-barra" id="btnActualizacionMini" title="Actualización del lanzador" hidden>
+            <span class="punto-rojo"></span> Actualización disponible
+          </button>
+          <button class="control-ventana" id="btnMinimizar" title="Minimizar">
+            <svg viewBox="0 0 12 12"><rect x="1" y="5.5" width="10" height="1"/></svg>
+          </button>
+          <button class="control-ventana" id="btnMaximizar" title="Maximizar">
+            <svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor"/></svg>
+          </button>
+          <button class="control-ventana cerrar" id="btnCerrar" title="Cerrar">
+            <svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.4"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- VISTA INICIO -->
+      <section class="vista activa" id="vista-inicio">
+        <div class="inicio-superior">
+          <div class="hero">
+            <img src="../../assets/images/minecraft_title.png" alt="Moroland" class="titulo-juego">
+            <p class="hero-bajada">Un mundo hecho con amigos. Minecraft 26.2, NeoForge y un modpack que se actualiza solo.</p>
+            <div class="hero-etiquetas">
+              <span class="etiqueta">Minecraft 26.2</span>
+              <span class="etiqueta">NeoForge 26.2.0.95</span>
+              <span class="etiqueta">Cuenta premium</span>
+              <span class="etiqueta" id="etiquetaVersionModpack">Modpack —</span>
+            </div>
+            <div class="hero-acciones">
+              <button class="btn-jugar" id="btnJugar">
+                <span class="btn-jugar-brillo"></span>
+                <span class="btn-jugar-texto">JUGAR</span>
+              </button>
+              <button class="btn-secundario" id="btnActualizarModpack">
+                <svg viewBox="0 0 24 24"><path d="M17.65 6.35A8 8 0 1 0 19.73 14h-2.12A6 6 0 1 1 12 6a5.9 5.9 0 0 1 4.22 1.78L13 11h7V4z"/></svg>
+                Actualizar modpack
+              </button>
+            </div>
+            <div class="estado-modpack-linea" id="estadoModpackLinea">Comprobando estado del modpack...</div>
+          </div>
+
+          <div class="panel panel-cuenta" id="panelCuenta">
+            <div class="panel-titulo">Tu cuenta</div>
+            <div class="cuenta-principal">
+              <div class="avatar avatar-grande">
+                <img id="avatarGrande" src="../../resources_profile_icon.png" alt="">
+              </div>
+              <div>
+                <div class="cuenta-nombre" id="cuentaNombre">Invitado</div>
+                <div class="cuenta-detalle" id="cuentaDetalle">Iniciá sesión con tu cuenta de Microsoft premium.</div>
+              </div>
+            </div>
+            <div class="cuenta-acciones">
+              <button class="btn-primario" id="btnIniciarSesion">Iniciar sesión con Microsoft</button>
+              <button class="btn-fantasma" id="btnCerrarSesion" hidden>Cerrar sesión</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rejilla-tarjetas">
+          <div class="panel tarjeta-info">
+            <div class="tarjeta-icono">
+              <svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5zm-8.5 9.2L12 15.7l8.5-4.5 1.5.8-10 5.3-10-5.3 1.5-.8zm0 4L12 19.7l8.5-4.5 1.5.8-10 5.3-10-5.3 1.5-.8z"/></svg>
+            </div>
+            <div>
+              <h3>Modpack Moroland</h3>
+              <p id="textoModpack">Consultando GitHub...</p>
+            </div>
+          </div>
+          <div class="panel tarjeta-info">
+            <div class="tarjeta-icono">
+              <svg viewBox="0 0 24 24"><path d="M9 3h6v2h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h3V3zm-1 6v2h8V9H8zm0 4v2h8v-2H8z"/></svg>
+            </div>
+            <div>
+              <h3>Rendimiento</h3>
+              <p id="textoRendimiento">Memoria: 6 GB · ZGC · Optimización activada</p>
+            </div>
+          </div>
+          <div class="panel tarjeta-info">
+            <div class="tarjeta-icono">
+              <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-2h2zm0-4h-2V7h2z"/></svg>
+            </div>
+            <div>
+              <h3>Novedades</h3>
+              <p id="textoNovedades">Las novedades del modpack aparecerán acá.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel novedades-panel" id="panelNovedades" hidden>
+          <div class="panel-titulo">Novedades de la actualización</div>
+          <pre id="novedadesTexto"></pre>
+        </div>
+      </section>
+
+      <!-- VISTA AJUSTES -->
+      <section class="vista" id="vista-ajustes">
+        <div class="ajustes-scroll">
+          <div class="seccion-ajustes">
+            <h2>Cuenta</h2>
+            <div class="campo fila">
+              <div>
+                <label>Cuenta de Microsoft</label>
+                <p class="ayuda" id="ayudaCuenta">Solo se permiten cuentas premium de Minecraft: Java Edition.</p>
+              </div>
+              <div class="fila-acciones">
+                <button class="btn-primario chico" id="btnAjustesLogin">Iniciar sesión</button>
+                <button class="btn-fantasma chico" id="btnAjustesLogout" hidden>Cerrar sesión</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="seccion-ajustes">
+            <h2>Rendimiento</h2>
+            <div class="campo">
+              <label for="ramMaxima">Memoria RAM máxima <span class="valor" id="valorRam">6144 MB</span></label>
+              <input type="range" id="ramMaxima" min="1024" max="16384" step="512">
+              <p class="ayuda" id="ayudaRam">Memoria total disponible: —</p>
+            </div>
+            <div class="campo">
+              <label for="ramMinima">Memoria RAM inicial <span class="valor" id="valorRamMin">1024 MB</span></label>
+              <input type="range" id="ramMinima" min="512" max="8192" step="512">
+            </div>
+            <div class="campo">
+              <label for="recolector">Recolector de basura (GC)</label>
+              <select id="recolector">
+                <option value="zgc">ZGC (recomendado para Java 25)</option>
+                <option value="g1">G1GC (clásico)</option>
+                <option value="predeterminado">Predeterminado de Java</option>
+              </select>
+            </div>
+            <div class="campo fila">
+              <div>
+                <label for="optimizarJvm">Optimizaciones de JVM</label>
+                <p class="ayuda">Activa AlwaysPreTouch, UseStringDeduplication y UseCompactObjectHeaders.</p>
+              </div>
+              <label class="interruptor"><input type="checkbox" id="optimizarJvm"><span></span></label>
+            </div>
+            <div class="campo">
+              <label for="argumentosJvm">Argumentos JVM extra</label>
+              <input type="text" id="argumentosJvm" placeholder="-XX:+UseLargePages ...">
+              <p class="ayuda">Se agregan al final de los argumentos de Java. Sepalos con espacios.</p>
+            </div>
+          </div>
+
+          <div class="seccion-ajustes">
+            <h2>Java</h2>
+            <div class="campo">
+              <label>Estado de Java</label>
+              <div class="caja-estado" id="estadoJava">Comprobando...</div>
+              <p class="ayuda">Se necesita Java 25. Si no lo tenés instalado, el lanzador lo descarga automáticamente.</p>
+            </div>
+            <div class="campo">
+              <label for="rutaJava">Ruta personalizada de Java (opcional)</label>
+              <div class="fila-input">
+                <input type="text" id="rutaJava" placeholder="Déjalo vacío para detección automática">
+                <button class="btn-fantasma chico" id="btnElegirJava">Examinar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="seccion-ajustes">
+            <h2>Pantalla</h2>
+            <div class="campo fila">
+              <div>
+                <label for="resolucionPersonalizada">Resolución personalizada</label>
+                <p class="ayuda">Si está desactivada, Minecraft usa su configuración guardada.</p>
+              </div>
+              <label class="interruptor"><input type="checkbox" id="resolucionPersonalizada"><span></span></label>
+            </div>
+            <div class="campo fila-doble" id="camposResolucion">
+              <div>
+                <label for="ancho">Ancho</label>
+                <input type="number" id="ancho" min="640" max="7680" step="10">
+              </div>
+              <div>
+                <label for="alto">Alto</label>
+                <input type="number" id="alto" min="480" max="4320" step="10">
+              </div>
+            </div>
+          </div>
+
+          <div class="seccion-ajustes">
+            <h2>Juego</h2>
+            <div class="campo">
+              <label for="directorioJuego">Carpeta del juego</label>
+              <div class="fila-input">
+                <input type="text" id="directorioJuego" placeholder="Carpeta de datos del lanzador / minecraft">
+                <button class="btn-fantasma chico" id="btnElegirCarpeta">Examinar</button>
+                <button class="btn-fantasma chico" id="btnRestablecerCarpeta">Predeterminada</button>
+              </div>
+            </div>
+            <div class="campo fila">
+              <div>
+                <label for="cerrarAlJugar">Cerrar el lanzador al abrir el juego</label>
+                <p class="ayuda">Útil para ahorrar recursos mientras jugás.</p>
+              </div>
+              <label class="interruptor"><input type="checkbox" id="cerrarAlJugar"><span></span></label>
+            </div>
+            <div class="campo fila">
+              <div>
+                <label for="minimizarAlJugar">Minimizar el lanzador al abrir el juego</label>
+              </div>
+              <label class="interruptor"><input type="checkbox" id="minimizarAlJugar"><span></span></label>
+            </div>
+            <div class="fila-botones">
+              <button class="btn-fantasma" id="btnAbrirCarpetaJuego">Abrir carpeta del juego</button>
+              <button class="btn-fantasma" id="btnAbrirLogs">Abrir registros</button>
+              <button class="btn-secundario" id="btnReparar">Reparar instalación de Minecraft/NeoForge</button>
+            </div>
+          </div>
+
+          <div class="seccion-ajustes">
+            <h2>Modpack</h2>
+            <div class="campo fila-doble">
+              <div>
+                <label for="repoModpack">Repositorio de GitHub</label>
+                <input type="text" id="repoModpack" placeholder="usuario/moroland-modpack">
+              </div>
+              <div>
+                <label for="ramaModpack">Rama</label>
+                <input type="text" id="ramaModpack" placeholder="main">
+              </div>
+            </div>
+            <div class="campo">
+              <label for="urlManifiesto">URL del manifiesto (opcional)</label>
+              <input type="text" id="urlManifiesto" placeholder="Se calcula automáticamente desde el repositorio">
+            </div>
+            <div class="campo fila">
+              <div>
+                <label for="actualizarAlIniciar">Actualizar el modpack automáticamente al jugar</label>
+                <p class="ayuda">Descarga solo los archivos nuevos o modificados antes de iniciar el juego.</p>
+              </div>
+              <label class="interruptor"><input type="checkbox" id="actualizarAlIniciar"><span></span></label>
+            </div>
+            <div class="campo fila">
+              <div>
+                <label for="eliminarObsoletos">Eliminar archivos viejos del modpack</label>
+                <p class="ayuda">Borra mods y configs que ya no están en la última versión publicada.</p>
+              </div>
+              <label class="interruptor"><input type="checkbox" id="eliminarObsoletos"><span></span></label>
+            </div>
+            <div class="fila-botones">
+              <button class="btn-fantasma" id="btnVerificarModpack">Verificar modpack</button>
+              <button class="btn-secundario" id="btnActualizarModpackAjustes">Actualizar modpack ahora</button>
+            </div>
+            <div class="caja-estado" id="estadoModpackAjustes">—</div>
+          </div>
+
+          <div class="seccion-ajustes">
+            <h2>Lanzador</h2>
+            <div class="campo fila">
+              <div>
+                <label for="buscarActualizaciones">Buscar actualizaciones del lanzador</label>
+              </div>
+              <label class="interruptor"><input type="checkbox" id="buscarActualizaciones"><span></span></label>
+            </div>
+            <div class="campo fila">
+              <div>
+                <label for="descargarAutomaticamente">Descargar actualizaciones automáticamente</label>
+              </div>
+              <label class="interruptor"><input type="checkbox" id="descargarAutomaticamente"><span></span></label>
+            </div>
+            <div class="campo">
+              <label for="repoLanzador">Repositorio del lanzador</label>
+              <input type="text" id="repoLanzador" placeholder="usuario/moroland-launcher">
+              <p class="ayuda">Se usa para enlaces de descarga y el aviso de nuevas versiones.</p>
+            </div>
+            <div class="campo fila">
+              <div>
+                <label for="fondoVideo">Video de fondo</label>
+              </div>
+              <label class="interruptor"><input type="checkbox" id="fondoVideo"><span></span></label>
+            </div>
+            <div class="campo">
+              <label for="opacidadFondo">Visibilidad del fondo <span class="valor" id="valorOpacidad">55%</span></label>
+              <input type="range" id="opacidadFondo" min="0" max="100" step="5">
+            </div>
+            <div class="caja-estado" id="estadoActualizador">Sin comprobaciones todavía.</div>
+            <div class="fila-botones">
+              <button class="btn-fantasma" id="btnBuscarActualizacion">Buscar actualización</button>
+              <button class="btn-secundario" id="btnDescargarActualizacion" hidden>Descargar actualización</button>
+              <button class="btn-primario chico" id="btnInstalarActualizacion" hidden>Reiniciar e instalar</button>
+              <button class="btn-fantasma" id="btnAbrirReleases">Ver releases en GitHub</button>
+            </div>
+          </div>
+
+          <div class="seccion-ajustes">
+            <h2>Acerca de</h2>
+            <div class="acerca-de">
+              <div><span>Lanzador</span><strong id="acercaVersion">1.0.0</strong></div>
+              <div><span>Minecraft</span><strong>26.2</strong></div>
+              <div><span>NeoForge</span><strong>26.2.0.95</strong></div>
+              <div><span>Carpeta de datos</span><strong id="acercaDirDatos" class="ruta">—</strong></div>
+              <div><span>Carpeta del juego</span><strong id="acercaDirJuego" class="ruta">—</strong></div>
+              <div><span>Plataforma</span><strong id="acercaPlataforma">—</strong></div>
+            </div>
+            <div class="fila-botones">
+              <button class="btn-fantasma" id="btnRestablecerAjustes">Restablecer ajustes</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA CONSOLA -->
+      <section class="vista" id="vista-consola">
+        <div class="consola-barra">
+          <span>Salida del lanzador y del juego</span>
+          <div class="fila-botones">
+            <button class="btn-fantasma chico" id="btnCopiarConsola">Copiar</button>
+            <button class="btn-fantasma chico" id="btnLimpiarConsola">Limpiar</button>
+            <button class="btn-fantasma chico" id="btnDetenerJuego">Detener juego</button>
+          </div>
+        </div>
+        <pre id="consola" class="consola"></pre>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL LOGIN -->
+  <div class="modal-fondo oculto" id="modalLogin">
+    <div class="modal">
+      <button class="modal-cerrar" id="btnCerrarModalLogin" title="Cerrar">✕</button>
+      <img src="../../assets/images/depmoron.png" class="modal-escudo" alt="">
+      <h2>Iniciar sesión con Microsoft</h2>
+      <p class="modal-bajada">Usá tu cuenta premium de Minecraft: Java Edition.</p>
+      <div id="loginCargando" class="login-estado">
+        <div class="cargador"></div>
+        <p>Generando código de inicio de sesión...</p>
+      </div>
+      <div id="loginCodigoZona" hidden>
+        <div class="codigo-caja">
+          <span>Tu código</span>
+          <strong id="codigoUsuario">—</strong>
+        </div>
+        <ol class="login-pasos">
+          <li>Se abrió <b>microsoft.com/link</b> en tu navegador. Si no se abrió, usá el botón.</li>
+          <li>Ingresá el código de arriba.</li>
+          <li>Iniciá sesión y aceptá los permisos.</li>
+        </ol>
+        <p class="login-paso-actual" id="loginPaso">Esperando autorización en Microsoft...</p>
+        <div class="fila-botones centrada">
+          <button class="btn-primario chico" id="btnAbrirMicrosoft">Abrir microsoft.com/link</button>
+          <button class="btn-fantasma chico" id="btnCopiarCodigo">Copiar código</button>
+        </div>
+      </div>
+      <div id="loginErrorZona" class="login-error" hidden>
+        <p id="loginErrorTexto"></p>
+        <button class="btn-primario chico" id="btnReintentarLogin">Reintentar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUPERPOSICIÓN DE PROGRESO -->
+  <div class="superposicion oculto" id="superposicionProgreso">
+    <div class="progreso-caja">
+      <div class="progreso-escudo">
+        <img src="../../assets/images/depmoron.png" alt="">
+        <div class="progreso-anillo"></div>
+      </div>
+      <h2 id="progresoTitulo">Preparando todo...</h2>
+      <p id="progresoMensaje">Iniciando...</p>
+      <div class="barra-progreso">
+        <div class="barra-progreso-relleno" id="progresoRelleno"></div>
+      </div>
+      <div class="progreso-detalle">
+        <span id="progresoPorcentaje">0%</span>
+        <span id="progresoDetalle"></span>
+      </div>
+      <div class="progreso-fases" id="progresoFases"></div>
+    </div>
+  </div>
+
+  <div id="notificaciones"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

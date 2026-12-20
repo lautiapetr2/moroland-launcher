@@ -1,0 +1,88 @@
+{
+  "name": "moroland-launcher",
+  "productName": "Moroland Launcher",
+  "version": "1.0.1",
+  "description": "Lanzador premium y actualizable para el modpack Moroland",
+  "homepage": "https://github.com/lautiapetr2/moroland-launcher",
+  "author": {
+    "name": "Moroland",
+    "email": "lautiapetr@gmail.com"
+  },
+  "license": "MIT",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:sin-sandbox": "electron . --no-sandbox",
+    "dist:linux": "electron-builder --linux AppImage deb",
+    "dist:win": "electron-builder --win nsis portable",
+    "dist": "electron-builder --linux AppImage deb --win nsis portable",
+    "publicar": "electron-builder --linux AppImage deb --win nsis portable --publish always",
+    "publicar:modpack": "node tools/publicar-modpack.mjs"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.16",
+    "electron-updater": "^6.6.2",
+    "tar": "^7.4.3"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.moroland.launcher",
+    "productName": "Moroland Launcher",
+    "asar": false,
+    "artifactName": "MorolandLauncher-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "assets/images/**/*",
+      "assets/video/**/*",
+      "resources_profile_icon.png",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icons",
+      "category": "Game",
+      "executableName": "moroland-launcher",
+      "synopsis": "Lanzador de Moroland",
+      "description": "Lanzador premium para el modpack Moroland (Minecraft 26.2 + NeoForge)."
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "MorolandLauncher-Portable-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "artifactName": "MorolandLauncher-Setup-${version}-${arch}.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Moroland Launcher",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "lautiapetr2",
+        "repo": "moroland-launcher",
+        "releaseType": "release"
+      }
+    ]
+  }
+}
