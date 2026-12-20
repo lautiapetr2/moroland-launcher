@@ -359,6 +359,8 @@ function registrarIpc() {
         emitir('log', `[Modpack] No se pudo aplicar el tipo de mapa: ${error.message}\n`);
       }
 
+      await modpack.asegurarClienteMinecraft121();
+
       emitir('progreso', { fase: 'inicio', mensaje: 'Iniciando Minecraft...', porcentaje: 100 });
       mc.emit = (nombre, datos) => {
         if (nombre === 'juego:ventana') {

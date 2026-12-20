@@ -4,6 +4,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const {
+  existe,
   obtenerJson,
   descargar,
   hashArchivo,
@@ -15,9 +16,22 @@ const {
   rutaSegura,
 } = require('./util');
 
+// Cliente oficial de Minecraft 1.21.1: Ad Astra: Adapted lo usa para leer las
+// texturas antiguas de huevos de generación (spawn eggs). Se descarga de Mojang.
+const CLIENTE_MC_121 = {
+  url: 'https://piston-data.mojang.com/v1/objects/30c73b1c5da787909b2f73340419fdf13b9def88/client.jar',
+  sha1: '30c73b1c5da787909b2f73340419fdf13b9def88',
+  tamano: 26836906,
+  ruta: 'config/ad-astra-adapted/external-assets/minecraft-1.21.1-client.jar',
+};
+
 // Mods que se alternan con .disabled según el tipo de mapa elegido.
 const GRUPOS_MAPA = {
-  diorama: [/^dioramamaps-.*\.jar(?:\.disabled)?$/i, /^disasterpiece-.*\.jar(?:\.disabled)?$/i],
+  diorama: [
+    /^diorama-.*\.jar(?:\.disabled)?$/i,
+    /^dioramamaps-.*\.jar(?:\.disabled)?$/i,
+    /^disasterpiece-.*\.jar(?:\.disabled)?$/i,
+  ],
   xaero: [
     /^ping-to-map-xaero-.*\.jar(?:\.disabled)?$/i,
     /^xaerominimap-.*\.jar(?:\.disabled)?$/i,
@@ -135,6 +149,54 @@ class Modpack {
     }
 
     return resultado;
+  }
+
+  // Descarga el cliente oficial de Minecraft 1.21.1 desde Mojang si falta o
+  // está dañado. No falla la actualización si no hay conexión con Mojang.
+  async asegurarClienteMinecraft121() {
+    const destino = rutaSegura(this.dirJuego, CLIENTE_MC_121.ruta);
+    try {
+      if (
+        (await existe(destino)) &&
+        (await tamanoArchivo(destino)) === CLIENTE_MC_121.tamano &&
+        (await hashArchivo(destino, 'sha1')) === CLIENTE_MC_121.sha1
+      ) {
+        return { ok: true, ruta: destino, descargado: false };
+      }
+      this.emit('log', '[Modpack] Descargando cliente de Minecraft 1.21.1 para los recursos de Ad Astra...\n');
+      let ultimo = 0;
+      this.emit('progreso', {
+        fase: 'modpack',
+        mensaje: 'Descargando recursos de Ad Astra (Minecraft 1.21.1)...',
+        porcentaje: 0,
+        detalle: formatearBytes(CLIENTE_MC_121.tamano),
+      });
+      await descargar(CLIENTE_MC_121.url, destino, {
+        sha1: CLIENTE_MC_121.sha1,
+        tamano: CLIENTE_MC_121.tamano,
+        intentos: 4,
+        verificarSiExiste: false,
+        onProgress: (recibido, total) => {
+          const ahora = Date.now();
+          const tamano = total || CLIENTE_MC_121.tamano;
+          if (ahora - ultimo < 200 && recibido < tamano) return;
+          ultimo = ahora;
+          this.emit('progreso', {
+            fase: 'modpack',
+            mensaje: 'Descargando recursos de Ad Astra (Minecraft 1.21.1)...',
+            porcentaje: Math.min(100, Math.round((recibido / tamano) * 100)),
+            detalle: `${formatearBytes(recibido)} / ${formatearBytes(tamano)}`,
+          });
+        },
+      });
+      return { ok: true, ruta: destino, descargado: true };
+    } catch (error) {
+      this.emit(
+        'log',
+        `[Modpack] No se pudo descargar el cliente de Minecraft 1.21.1 para Ad Astra: ${error.message}\n`
+      );
+      return { ok: false, ruta: destino, error: error.message || String(error) };
+    }
   }
 
   async archivoAlDia(archivo, cache) {
@@ -327,6 +389,8 @@ class Modpack {
           `[Modpack] Tipo de mapa ${mapa.tipoMapa === 'xaero' ? 'Xaero' : 'Diorama'}: ${mapa.cambios} mods ajustados.\n`
         );
       }
+
+      await this.asegurarClienteMinecraft121();
 
       const nuevoCache = {};
       for (const archivo of manifiesto.archivos) {

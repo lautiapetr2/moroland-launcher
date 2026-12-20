@@ -12,6 +12,7 @@ Lanzador para el modpack **Moroland** (Minecraft 26.2 + NeoForge 26.2.0.95), con
 - **Instalación automática de Minecraft 26.2 y NeoForge 26.2.0.95**: descarga librerías, recursos y Java 25 (Temurin) si hace falta.
 - **Modpack autoactualizable**: sincroniza solo los archivos nuevos o modificados desde el repositorio de GitHub del modpack, con verificación SHA-256.
 - **Tipo de mapa configurable**: en **Ajustes → Modpack** elegís entre **Diorama** y **Xaero**. El lanzador alterna los mods correspondientes con `.disabled` al instante y mantiene la elección después de cada actualización del modpack.
+- **Recursos de Ad Astra automáticos**: el lanzador descarga el cliente oficial de Minecraft 1.21.1 desde Mojang en `config/ad-astra-adapted/external-assets/` para que Ad Astra: Adapted muestre las texturas de huevos de generación.
 - **Lanzador autoactualizable**: usa `electron-updater` con GitHub Releases (AppImage en Linux, instalador NSIS en Windows).
 - **Muy configurable**: memoria RAM mínima/máxima, recolector de basura (ZGC/G1GC), optimizaciones de JVM, argumentos extra, ruta de Java, resolución, carpeta del juego, comportamiento de la ventana al jugar, repositorio/rama del modpack, video de fondo y opacidad, etc.
 - **Consola integrada** con la salida del lanzador y de Minecraft, botón para detener el juego y copiar el registro.
