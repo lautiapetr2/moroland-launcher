@@ -296,6 +296,42 @@ async function main() {
       // Algunos archivos grandes ignorados pueden hacer fallar add -A; agregar carpeta por carpeta
       for (const ruta of agregar) ejecutar('git', ['-C', MODPACK, 'add', '-A', '--', ruta]);
     }
+    // Verificar que TODOS los archivos chicos del manifiesto quedaron en el índice.
+    // Si un .gitignore (global o dentro de una subcarpeta) los excluyó, forzarlos.
+    const leerIndice = () =>
+      new Set(
+        ejecutar('git', ['-C', MODPACK, 'ls-files', '-z'])
+          .stdout.split('\0')
+          .filter(Boolean)
+      );
+    const esperados = ['manifest.json', '.gitignore', ...chicos.map((c) => `${prefijo}${c.ruta}`)];
+    const enIndice = leerIndice();
+    const faltantes = esperados.filter((r) => !enIndice.has(r));
+    if (faltantes.length > 0) {
+      log(`Forzando ${faltantes.length} archivos que un .gitignore excluía...`);
+      for (let i = 0; i < faltantes.length; i += 200) {
+        const lote = faltantes.slice(i, i + 200);
+        const forzado = ejecutar('git', ['-C', MODPACK, 'add', '-f', '--', ...lote]);
+        if (forzado.status !== 0) {
+          throw new Error(`No se pudieron agregar ${lote.length} archivos al repositorio.`);
+        }
+      }
+      const despues = leerIndice();
+      const aunFaltan = faltantes.filter((r) => !despues.has(r));
+      if (aunFaltan.length > 0) {
+        throw new Error(
+          `Faltan ${aunFaltan.length} archivos del modpack en git (por ejemplo: ${aunFaltan.slice(0, 5).join(', ')}).`
+        );
+      }
+    }
+    // Los archivos grandes nunca deben quedar rastreados en git.
+    const rastreados = leerIndice();
+    const grandesRastreados = grandes
+      .map((g) => `${prefijo}${g.ruta}`)
+      .filter((r) => rastreados.has(r));
+    if (grandesRastreados.length > 0) {
+      throw new Error(`Hay archivos grandes rastreados en git: ${grandesRastreados.join(', ')}`);
+    }
     const estado = ejecutar('git', ['-C', MODPACK, 'status', '--porcelain']);
     const hayCambios = estado.stdout.trim().length > 0;
     if (hayCambios) {

@@ -434,6 +434,7 @@ class Minecraft {
     const ancho = Number(this.config.get('pantalla.ancho')) || 1280;
     const alto = Number(this.config.get('pantalla.alto')) || 720;
 
+    const esOffline = cuenta.tipo === 'offline';
     const reemplazos = {
       auth_player_name: cuenta.nombre,
       version_name: this.idNeo,
@@ -441,10 +442,10 @@ class Minecraft {
       assets_root: this.dirAssets,
       assets_index_name: jsonMc.assetIndex?.id || jsonMc.assets || '32',
       auth_uuid: (cuenta.uuid || '').replace(/-/g, ''),
-      auth_access_token: cuenta.accessTokenMc || '',
+      auth_access_token: cuenta.accessTokenMc || (esOffline ? '0' : ''),
       clientid: 'moroland-launcher',
       auth_xuid: cuenta.xuid || '0',
-      user_type: 'msa',
+      user_type: esOffline ? 'legacy' : 'msa',
       version_type: 'Moroland',
       natives_directory: this.dirNativos,
       launcher_name: 'MorolandLauncher',

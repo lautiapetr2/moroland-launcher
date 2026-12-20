@@ -91,7 +91,8 @@ function mostrarVista(nombre) {
 function pintarCuenta() {
   const conectado = Boolean(estado.auth.conectado && estado.auth.cuenta);
   const cuenta = estado.auth.cuenta;
-  const url = avatarUrl(conectado ? cuenta : null);
+  const offline = conectado && cuenta.tipo === 'offline';
+  const url = offline ? '../../resources_profile_icon.png' : avatarUrl(conectado ? cuenta : null);
   for (const id of ['avatarImg', 'avatarGrande']) {
     const img = $(id);
     img.src = url;
@@ -102,24 +103,37 @@ function pintarCuenta() {
   }
   if (conectado) {
     $('nombreMini').textContent = cuenta.nombre;
-    $('estadoMini').textContent = 'Premium · Microsoft';
     $('cuentaNombre').textContent = cuenta.nombre;
-    $('cuentaDetalle').textContent = `Cuenta premium conectada (${cuenta.uuid || 'sin UUID'})`;
+    if (offline) {
+      $('estadoMini').textContent = 'Offline · No premium';
+      $('cuentaDetalle').textContent = 'Modo offline · solo servidores con online-mode=false';
+      $('ayudaCuenta').textContent = `Modo offline como ${cuenta.nombre}. No sirve para servidores premium.`;
+      $('etiquetaCuenta').textContent = 'Cuenta offline';
+    } else {
+      $('estadoMini').textContent = 'Premium · Microsoft';
+      $('cuentaDetalle').textContent = `Cuenta premium conectada (${cuenta.uuid || 'sin UUID'})`;
+      $('ayudaCuenta').textContent = `Conectado como ${cuenta.nombre}.`;
+      $('etiquetaCuenta').textContent = 'Cuenta premium';
+    }
     $('btnIniciarSesion').hidden = true;
+    $('btnModoOffline').hidden = true;
     $('btnCerrarSesion').hidden = false;
     $('btnAjustesLogin').hidden = true;
+    $('btnAjustesOffline').hidden = true;
     $('btnAjustesLogout').hidden = false;
-    $('ayudaCuenta').textContent = `Conectado como ${cuenta.nombre}.`;
   } else {
     $('nombreMini').textContent = 'Sin iniciar sesión';
-    $('estadoMini').textContent = 'Cuenta Microsoft';
+    $('estadoMini').textContent = 'Cuenta Microsoft u offline';
     $('cuentaNombre').textContent = 'Invitado';
-    $('cuentaDetalle').textContent = 'Iniciá sesión con tu cuenta de Microsoft premium.';
+    $('cuentaDetalle').textContent = 'Iniciá sesión con Microsoft o entrá en modo offline.';
+    $('etiquetaCuenta').textContent = 'Premium u offline';
     $('btnIniciarSesion').hidden = false;
+    $('btnModoOffline').hidden = false;
     $('btnCerrarSesion').hidden = true;
     $('btnAjustesLogin').hidden = false;
+    $('btnAjustesOffline').hidden = false;
     $('btnAjustesLogout').hidden = true;
-    $('ayudaCuenta').textContent = 'Solo se permiten cuentas premium de Minecraft: Java Edition.';
+    $('ayudaCuenta').textContent = 'Cuenta premium de Microsoft o modo offline para servidores con online-mode=false.';
   }
 }
 
@@ -128,7 +142,16 @@ function ocultarModalLogin() {
   $('modalLogin').classList.add('oculto');
 }
 
+function mostrarLoginInicio() {
+  $('loginInicioZona').hidden = false;
+  $('loginCargando').hidden = true;
+  $('loginCodigoZona').hidden = true;
+  $('loginErrorZona').hidden = true;
+  $('offlineError').hidden = true;
+}
+
 function mostrarLoginError(mensaje) {
+  $('loginInicioZona').hidden = true;
   $('loginCargando').hidden = true;
   $('loginCodigoZona').hidden = true;
   $('loginErrorZona').hidden = false;
@@ -138,6 +161,7 @@ function mostrarLoginError(mensaje) {
 function mostrarLoginCodigo(info) {
   estado.loginCodigo = info.codigoUsuario || '';
   estado.loginUrl = info.urlVerificacion || 'https://www.microsoft.com/link';
+  $('loginInicioZona').hidden = true;
   $('loginCargando').hidden = true;
   $('loginErrorZona').hidden = true;
   $('loginCodigoZona').hidden = false;
@@ -147,14 +171,37 @@ function mostrarLoginCodigo(info) {
   api.invocar('sistema:abrir-enlace', estado.loginUrl);
 }
 
-async function abrirLogin() {
+function abrirLogin(enfoqueOffline = false) {
   $('modalLogin').classList.remove('oculto');
+  mostrarLoginInicio();
+  const cuenta = estado.auth?.cuenta;
+  if (cuenta?.tipo === 'offline') $('nombreOffline').value = cuenta.nombre;
+  if (enfoqueOffline) setTimeout(() => $('nombreOffline').focus(), 60);
+}
+
+async function iniciarMicrosoft() {
+  $('loginInicioZona').hidden = true;
   $('loginErrorZona').hidden = true;
   $('loginCodigoZona').hidden = true;
   $('loginCargando').hidden = false;
   const r = await api.invocar('auth:iniciar');
   if (!r.ok) mostrarLoginError(r.error);
   else if (r.codigoUsuario) mostrarLoginCodigo(r);
+}
+
+async function entrarOffline() {
+  const error = $('offlineError');
+  error.hidden = true;
+  const r = await api.invocar('auth:offline', $('nombreOffline').value.trim());
+  if (!r.ok) {
+    error.textContent = r.error || 'No se pudo entrar en modo offline.';
+    error.hidden = false;
+    return;
+  }
+  estado.auth = { conectado: true, cuenta: r.cuenta };
+  ocultarModalLogin();
+  pintarCuenta();
+  toast(`Modo offline: ${r.cuenta.nombre}. Sirve para servidores con online-mode=false.`, 'exito');
 }
 
 async function cerrarSesion() {
@@ -323,7 +370,7 @@ function agregarConsola(texto) {
 async function jugar() {
   if (estado.lanzando || estado.jugando) return;
   if (!estado.auth.conectado) {
-    toast('Iniciá sesión con tu cuenta de Microsoft para jugar.');
+    toast('Iniciá sesión con Microsoft o entrá en modo offline para jugar.');
     abrirLogin();
     return;
   }
@@ -440,6 +487,7 @@ function pintarAjustes() {
   $('repoModpack').value = c.modpack.repositorio;
   $('ramaModpack').value = c.modpack.rama;
   $('urlManifiesto').value = c.modpack.urlManifiesto || '';
+  $('tipoMapa').value = c.modpack.tipoMapa === 'xaero' ? 'xaero' : 'diorama';
   $('actualizarAlIniciar').checked = Boolean(c.modpack.actualizarAlIniciar);
   $('eliminarObsoletos').checked = Boolean(c.modpack.eliminarArchivosObsoletos);
   $('buscarActualizaciones').checked = Boolean(c.lanzador.buscarActualizaciones);
@@ -516,6 +564,24 @@ function conectarAjustes() {
       await refrescarEstado();
     });
   }
+  $('tipoMapa').addEventListener('change', async () => {
+    const tipo = $('tipoMapa').value === 'xaero' ? 'xaero' : 'diorama';
+    const r = await api.invocar('modpack:cambiar-mapa', tipo);
+    if (!r.ok) {
+      $('tipoMapa').value = estado.config?.modpack?.tipoMapa === 'xaero' ? 'xaero' : 'diorama';
+      toast(r.error || 'No se pudo cambiar el tipo de mapa.', 'error');
+      return;
+    }
+    if (estado.config?.modpack) estado.config.modpack.tipoMapa = r.tipoMapa;
+    const nombre = r.tipoMapa === 'xaero' ? 'Xaero' : 'Diorama';
+    if (r.sinModpack) {
+      toast(`Tipo de mapa guardado: ${nombre}. Se aplicará cuando se descargue el modpack.`);
+    } else if (r.cambios > 0) {
+      toast(`Tipo de mapa cambiado a ${nombre} (${r.cambios} mods actualizados).`, 'exito');
+    } else {
+      toast(`Tipo de mapa: ${nombre}.`);
+    }
+  });
   $('actualizarAlIniciar').addEventListener('change', () => guardar('modpack', 'actualizarAlIniciar', valorCheck('actualizarAlIniciar')));
   $('eliminarObsoletos').addEventListener('change', () => guardar('modpack', 'eliminarArchivosObsoletos', valorCheck('eliminarObsoletos')));
   $('btnVerificarModpack').addEventListener('click', async () => {
@@ -668,9 +734,11 @@ async function iniciar() {
   // Inicio
   $('btnJugar').addEventListener('click', jugar);
   $('btnActualizarModpack').addEventListener('click', actualizarModpack);
-  $('btnIniciarSesion').addEventListener('click', abrirLogin);
+  $('btnIniciarSesion').addEventListener('click', () => abrirLogin());
+  $('btnModoOffline').addEventListener('click', () => abrirLogin(true));
   $('btnCerrarSesion').addEventListener('click', cerrarSesion);
-  $('btnAjustesLogin').addEventListener('click', abrirLogin);
+  $('btnAjustesLogin').addEventListener('click', () => abrirLogin());
+  $('btnAjustesOffline').addEventListener('click', () => abrirLogin(true));
   $('btnAjustesLogout').addEventListener('click', cerrarSesion);
   $('cuentaMini').addEventListener('click', () => {
     if (estado.auth.conectado) mostrarVista('ajustes');
@@ -682,12 +750,18 @@ async function iniciar() {
     api.invocar('auth:cancelar');
     ocultarModalLogin();
   });
+  $('btnLoginMicrosoft').addEventListener('click', iniciarMicrosoft);
+  $('btnEntrarOffline').addEventListener('click', entrarOffline);
+  $('nombreOffline').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') entrarOffline();
+  });
+  $('btnVolverLogin').addEventListener('click', mostrarLoginInicio);
   $('btnCopiarCodigo').addEventListener('click', () => {
     api.invocar('sistema:copiar', estado.loginCodigo);
     toast('Código copiado.');
   });
   $('btnAbrirMicrosoft').addEventListener('click', () => api.invocar('sistema:abrir-enlace', estado.loginUrl));
-  $('btnReintentarLogin').addEventListener('click', abrirLogin);
+  $('btnReintentarLogin').addEventListener('click', iniciarMicrosoft);
 
   // Consola
   $('btnLimpiarConsola').addEventListener('click', () => {

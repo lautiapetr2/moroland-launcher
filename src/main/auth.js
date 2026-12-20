@@ -3,7 +3,19 @@
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
+const crypto = require('crypto');
 const { leerJson, escribirJson, asegurarDir } = require('./util');
+
+const NOMBRE_OFFLINE_RE = /^[A-Za-z0-9_]{3,16}$/;
+
+// UUID que usa Minecraft para jugadores offline (UUID v3 de "OfflinePlayer:<nombre>").
+function uuidOffline(nombre) {
+  const bytes = crypto.createHash('md5').update(`OfflinePlayer:${nombre}`, 'utf8').digest();
+  bytes[6] = (bytes[6] & 0x0f) | 0x30;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 // Cliente público de PrismLauncher (aplicación registrada en Microsoft Entra).
 // Se puede sobreescribir con la variable de entorno MOROLAND_MS_CLIENT_ID.
@@ -124,6 +136,34 @@ class Autenticacion {
    * Inicia el flujo de código de dispositivo. Devuelve el código para mostrar
    * y sigue consultando el estado en segundo plano.
    */
+  /**
+   * Inicia sesión en modo offline con un nombre local (sin cuenta premium).
+   * Sirve para jugar el modpack y entrar a servidores con online-mode=false.
+   */
+  async iniciarSesionOffline(nombreCrudo) {
+    const nombre = String(nombreCrudo || '').trim();
+    if (!NOMBRE_OFFLINE_RE.test(nombre)) {
+      throw new Error('El nombre debe tener entre 3 y 16 caracteres: letras, números y guion bajo (_).');
+    }
+    this.cancelarInicio();
+    this.cancelado = false;
+    this.iniciando = false;
+    this.refreshToken = '';
+    this.accessTokenMsa = '';
+    this.expiraMsa = 0;
+    this.cuenta = {
+      nombre,
+      uuid: uuidOffline(nombre),
+      skinUrl: '',
+      xuid: '',
+      accessTokenMc: '0',
+      tipo: 'offline',
+    };
+    await this.guardar();
+    this.emit('auth:estado', this.estado());
+    return this.cuenta;
+  }
+
   async iniciarSesion() {
     this.cancelarInicio();
     this.cancelado = false;
@@ -327,14 +367,16 @@ class Autenticacion {
 
   async asegurarSesion() {
     if (!this.cuenta && this.refreshToken) await this.cargar();
+    if (this.cuenta?.tipo === 'offline' && this.cuenta.uuid) return this.cuenta;
     if (this.cuenta?.accessTokenMc) {
       // Verificar que el token de Minecraft siga siendo válido
       if (this.expiraMsa > Date.now() + 120000) return this.cuenta;
     }
     if (!this.refreshToken) {
-      throw Object.assign(new Error('Iniciá sesión con tu cuenta de Microsoft para jugar.'), {
-        requiereLogin: true,
-      });
+      throw Object.assign(
+        new Error('Iniciá sesión con tu cuenta de Microsoft o entrá en modo offline para jugar.'),
+        { requiereLogin: true }
+      );
     }
     try {
       return await this.refrescar();
@@ -344,4 +386,4 @@ class Autenticacion {
   }
 }
 
-module.exports = { Autenticacion, CLIENTE_ID };
+module.exports = { Autenticacion, CLIENTE_ID, uuidOffline, NOMBRE_OFFLINE_RE };

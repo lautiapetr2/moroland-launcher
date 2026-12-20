@@ -1103,6 +1103,60 @@ input[type="range"]::-webkit-slider-thumb {
   line-height: 1.45;
 }
 
+.login-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+  text-align: left;
+}
+
+.login-opciones > .btn-primario {
+  width: 100%;
+  justify-content: center;
+}
+
+.separador-login {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0;
+  color: var(--texto-suave);
+  font-size: 10.5px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+
+.separador-login::before,
+.separador-login::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.offline-caja {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.offline-caja .btn-secundario {
+  width: 100%;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.offline-error {
+  margin-top: 0;
+  align-items: flex-start;
+  font-size: 12px;
+}
+
 /* ===== Superposición de progreso ===== */
 .superposicion {
   position: fixed;

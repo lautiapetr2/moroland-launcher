@@ -145,6 +145,11 @@ function registrarIpc() {
     config.set('cuenta', cuenta);
     config.guardar();
     recrearServiciosJuego();
+    try {
+      await modpack.aplicarTipoMapa('diorama');
+    } catch {
+      // se aplicará al iniciar o sincronizar el modpack
+    }
     return estadoInicial();
   });
 
@@ -191,6 +196,14 @@ function registrarIpc() {
       return { ok: true, ...(await auth.iniciarSesion()) };
     } catch (error) {
       emitir('auth:error', error.message || String(error));
+      return { ok: false, error: error.message || String(error) };
+    }
+  });
+  ipcMain.handle('auth:offline', async (_e, nombre) => {
+    try {
+      const cuenta = await auth.iniciarSesionOffline(nombre);
+      return { ok: true, cuenta };
+    } catch (error) {
       return { ok: false, error: error.message || String(error) };
     }
   });
@@ -248,6 +261,28 @@ function registrarIpc() {
 
   ipcMain.handle('modpack:verificar', async () => modpack.verificar());
 
+  ipcMain.handle('modpack:cambiar-mapa', async (_e, tipoSolicitado) => {
+    if (lanzando || juegoEnEjecucion) {
+      return { ok: false, error: 'Cerrá el juego antes de cambiar el tipo de mapa.' };
+    }
+    const tipo = tipoSolicitado === 'xaero' ? 'xaero' : 'diorama';
+    const anterior = config.get('modpack.tipoMapa');
+    config.set('modpack.tipoMapa', tipo);
+    try {
+      const resultado = await modpack.aplicarTipoMapa(tipo);
+      if (resultado.cambios > 0) {
+        emitir(
+          'log',
+          `[Modpack] Tipo de mapa cambiado a ${tipo === 'xaero' ? 'Xaero' : 'Diorama'}: ${resultado.cambios} mods ajustados.\n`
+        );
+      }
+      return { ok: true, ...resultado };
+    } catch (error) {
+      config.set('modpack.tipoMapa', anterior);
+      return { ok: false, error: error.message || String(error) };
+    }
+  });
+
   ipcMain.handle('modpack:actualizar', async () => {
     if (lanzando) return { ok: false, error: 'Ya hay una tarea en curso.' };
     lanzando = true;
@@ -270,6 +305,12 @@ function registrarIpc() {
     try {
       const cuenta = await auth.asegurarSesion();
       emitir('auth:estado', auth.estado());
+      if (cuenta.tipo === 'offline') {
+        emitir(
+          'log',
+          `[Cuenta] Sesión offline como ${cuenta.nombre} (solo sirve para servidores con online-mode=false).\n`
+        );
+      }
 
       emitir('progreso', { fase: 'preparacion', mensaje: 'Comprobando Java...', porcentaje: 1 });
       const java = await asegurarJava({ dirDatos, config, emit: emitir });
@@ -304,6 +345,18 @@ function registrarIpc() {
             porcentaje: 100,
           });
         }
+      }
+
+      try {
+        const mapa = await modpack.aplicarTipoMapa(config.get('modpack.tipoMapa'));
+        if (mapa.cambios > 0) {
+          emitir(
+            'log',
+            `[Modpack] Tipo de mapa ${mapa.tipoMapa === 'xaero' ? 'Xaero' : 'Diorama'}: ${mapa.cambios} mods ajustados.\n`
+          );
+        }
+      } catch (error) {
+        emitir('log', `[Modpack] No se pudo aplicar el tipo de mapa: ${error.message}\n`);
       }
 
       emitir('progreso', { fase: 'inicio', mensaje: 'Iniciando Minecraft...', porcentaje: 100 });

@@ -1,6 +1,7 @@
 'use strict';
 
-const fsp = require('fs').promises;
+const fs = require('fs');
+const fsp = fs.promises;
 const path = require('path');
 const {
   obtenerJson,
@@ -13,6 +14,27 @@ const {
   ejecutarConLimite,
   rutaSegura,
 } = require('./util');
+
+// Mods que se alternan con .disabled según el tipo de mapa elegido.
+const GRUPOS_MAPA = {
+  diorama: [/^dioramamaps-.*\.jar(?:\.disabled)?$/i, /^disasterpiece-.*\.jar(?:\.disabled)?$/i],
+  xaero: [
+    /^ping-to-map-xaero-.*\.jar(?:\.disabled)?$/i,
+    /^xaerominimap-.*\.jar(?:\.disabled)?$/i,
+    /^xaeroworldmap-.*\.jar(?:\.disabled)?$/i,
+  ],
+};
+
+function normalizarTipoMapa(tipo) {
+  return tipo === 'xaero' ? 'xaero' : 'diorama';
+}
+
+function grupoModMapa(nombreArchivo) {
+  for (const [grupo, patrones] of Object.entries(GRUPOS_MAPA)) {
+    if (patrones.some((patron) => patron.test(nombreArchivo))) return grupo;
+  }
+  return null;
+}
 
 class Modpack {
   constructor({ dirDatos, dirJuego, config, emit }) {
@@ -38,8 +60,85 @@ class Modpack {
     return (await leerJson(this.rutaEstado, null)) || { version: '', archivos: {} };
   }
 
+  tipoMapa() {
+    return normalizarTipoMapa(this.config.get('modpack.tipoMapa'));
+  }
+
+  // Ruta local esperada para un archivo del manifiesto según el tipo de mapa.
+  // Los mods de mapa se guardan habilitados o con .disabled según corresponda.
+  rutaLocal(ruta, tipo = this.tipoMapa()) {
+    const dir = path.posix.dirname(ruta);
+    if (dir !== 'mods') return ruta;
+    const nombre = path.posix.basename(ruta);
+    const grupo = grupoModMapa(nombre);
+    if (!grupo) return ruta;
+    const sinDisabled = nombre.endsWith('.disabled') ? nombre.slice(0, -'.disabled'.length) : nombre;
+    const nombreFinal = grupo === normalizarTipoMapa(tipo) ? sinDisabled : `${sinDisabled}.disabled`;
+    return path.posix.join(dir, nombreFinal);
+  }
+
+  // Aplica el tipo de mapa en la carpeta mods: habilita los mods del grupo
+  // elegido y deshabilita los del otro grupo renombrando con .disabled.
+  async aplicarTipoMapa(tipo = null) {
+    const tipoMapa = normalizarTipoMapa(tipo ?? this.tipoMapa());
+    const dirMods = path.join(this.dirJuego, 'mods');
+    const resultado = { ok: true, tipoMapa, cambios: 0, archivos: [], sinModpack: false };
+    if (!fs.existsSync(dirMods)) {
+      resultado.sinModpack = true;
+      return resultado;
+    }
+
+    const porBase = new Map();
+    for (const entrada of fs.readdirSync(dirMods, { withFileTypes: true })) {
+      if (!entrada.isFile()) continue;
+      const grupo = grupoModMapa(entrada.name);
+      if (!grupo) continue;
+      const habilitado = !entrada.name.endsWith('.disabled');
+      const base = habilitado ? entrada.name : entrada.name.slice(0, -'.disabled'.length);
+      const info = porBase.get(base) || { grupo, habilitado: null, deshabilitado: null };
+      if (habilitado) info.habilitado = entrada.name;
+      else info.deshabilitado = entrada.name;
+      porBase.set(base, info);
+    }
+
+    if (porBase.size === 0) {
+      resultado.sinModpack = true;
+      return resultado;
+    }
+
+    for (const [base, info] of porBase) {
+      const rutaHabilitada = path.join(dirMods, base);
+      const rutaDeshabilitada = path.join(dirMods, `${base}.disabled`);
+      const debeEstarHabilitado = info.grupo === tipoMapa;
+
+      if (debeEstarHabilitado) {
+        if (info.habilitado && info.deshabilitado) {
+          await fsp.rm(rutaDeshabilitada, { force: true });
+          resultado.cambios++;
+          resultado.archivos.push(base);
+        } else if (!info.habilitado && info.deshabilitado) {
+          await fsp.rename(rutaDeshabilitada, rutaHabilitada);
+          resultado.cambios++;
+          resultado.archivos.push(base);
+        }
+      } else {
+        if (info.habilitado && info.deshabilitado) {
+          await fsp.rm(rutaHabilitada, { force: true });
+          resultado.cambios++;
+          resultado.archivos.push(`${base}.disabled`);
+        } else if (info.habilitado && !info.deshabilitado) {
+          await fsp.rename(rutaHabilitada, rutaDeshabilitada);
+          resultado.cambios++;
+          resultado.archivos.push(`${base}.disabled`);
+        }
+      }
+    }
+
+    return resultado;
+  }
+
   async archivoAlDia(archivo, cache) {
-    const destino = rutaSegura(this.dirJuego, archivo.ruta);
+    const destino = rutaSegura(this.dirJuego, this.rutaLocal(archivo.ruta));
     let stat;
     try {
       stat = await fsp.stat(destino);
@@ -174,7 +273,7 @@ class Modpack {
 
       await ejecutarConLimite(
         pendientes.map((archivo) => async () => {
-          const destino = rutaSegura(this.dirJuego, archivo.ruta);
+          const destino = rutaSegura(this.dirJuego, this.rutaLocal(archivo.ruta));
           let anterior = 0;
           await descargar(archivo.url, destino, {
             sha256: archivo.sha256,
@@ -202,19 +301,36 @@ class Modpack {
       if (this.config.get('modpack.eliminarArchivosObsoletos')) {
         for (const ruta of obsoletos) {
           try {
-            const destino = rutaSegura(this.dirJuego, ruta);
-            await fsp.rm(destino, { force: true });
-            eliminados++;
-            this.emit('log', `[Modpack] Archivo eliminado: ${ruta}\n`);
+            const candidatas = new Set([ruta, this.rutaLocal(ruta)]);
+            let borrado = false;
+            for (const relativa of candidatas) {
+              const destino = rutaSegura(this.dirJuego, relativa);
+              const stat = await fsp.stat(destino).catch(() => null);
+              if (!stat) continue;
+              await fsp.rm(destino, { force: true });
+              borrado = true;
+            }
+            if (borrado) {
+              eliminados++;
+              this.emit('log', `[Modpack] Archivo eliminado: ${ruta}\n`);
+            }
           } catch {
             // ignorar errores de borrado
           }
         }
       }
 
+      const mapa = await this.aplicarTipoMapa();
+      if (mapa.cambios > 0) {
+        this.emit(
+          'log',
+          `[Modpack] Tipo de mapa ${mapa.tipoMapa === 'xaero' ? 'Xaero' : 'Diorama'}: ${mapa.cambios} mods ajustados.\n`
+        );
+      }
+
       const nuevoCache = {};
       for (const archivo of manifiesto.archivos) {
-        const destino = rutaSegura(this.dirJuego, archivo.ruta);
+        const destino = rutaSegura(this.dirJuego, this.rutaLocal(archivo.ruta));
         const stat = await fsp.stat(destino).catch(() => null);
         if (stat) {
           nuevoCache[archivo.ruta] = {

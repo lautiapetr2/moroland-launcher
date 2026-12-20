@@ -43,6 +43,7 @@ const POR_DEFECTO = {
     urlManifiesto: '',
     actualizarAlIniciar: true,
     eliminarArchivosObsoletos: true,
+    tipoMapa: 'diorama', // diorama | xaero
   },
   // Minecraft / NeoForge
   minecraft: {

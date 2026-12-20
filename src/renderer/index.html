@@ -81,7 +81,7 @@
             <div class="hero-etiquetas">
               <span class="etiqueta">Minecraft 26.2</span>
               <span class="etiqueta">NeoForge 26.2.0.95</span>
-              <span class="etiqueta">Cuenta premium</span>
+              <span class="etiqueta" id="etiquetaCuenta">Premium u offline</span>
               <span class="etiqueta" id="etiquetaVersionModpack">Modpack —</span>
             </div>
             <div class="hero-acciones">
@@ -105,11 +105,12 @@
               </div>
               <div>
                 <div class="cuenta-nombre" id="cuentaNombre">Invitado</div>
-                <div class="cuenta-detalle" id="cuentaDetalle">Iniciá sesión con tu cuenta de Microsoft premium.</div>
+                <div class="cuenta-detalle" id="cuentaDetalle">Iniciá sesión con Microsoft o entrá en modo offline.</div>
               </div>
             </div>
             <div class="cuenta-acciones">
               <button class="btn-primario" id="btnIniciarSesion">Iniciar sesión con Microsoft</button>
+              <button class="btn-fantasma" id="btnModoOffline">Entrar en modo offline</button>
               <button class="btn-fantasma" id="btnCerrarSesion" hidden>Cerrar sesión</button>
             </div>
           </div>
@@ -158,11 +159,12 @@
             <h2>Cuenta</h2>
             <div class="campo fila">
               <div>
-                <label>Cuenta de Microsoft</label>
-                <p class="ayuda" id="ayudaCuenta">Solo se permiten cuentas premium de Minecraft: Java Edition.</p>
+                <label>Cuenta</label>
+                <p class="ayuda" id="ayudaCuenta">Cuenta premium de Microsoft o modo offline para servidores con online-mode=false.</p>
               </div>
               <div class="fila-acciones">
                 <button class="btn-primario chico" id="btnAjustesLogin">Iniciar sesión</button>
+                <button class="btn-fantasma chico" id="btnAjustesOffline">Modo offline</button>
                 <button class="btn-fantasma chico" id="btnAjustesLogout" hidden>Cerrar sesión</button>
               </div>
             </div>
@@ -286,6 +288,16 @@
             </div>
             <div class="campo fila">
               <div>
+                <label for="tipoMapa">Tipo de mapa</label>
+                <p class="ayuda">Diorama o Xaero. Alterna los mods de cada tipo con la extensión .disabled y se aplica al instante si el modpack ya está descargado.</p>
+              </div>
+              <select id="tipoMapa">
+                <option value="diorama">Diorama</option>
+                <option value="xaero">Xaero</option>
+              </select>
+            </div>
+            <div class="campo fila">
+              <div>
                 <label for="actualizarAlIniciar">Actualizar el modpack automáticamente al jugar</label>
                 <p class="ayuda">Descarga solo los archivos nuevos o modificados antes de iniciar el juego.</p>
               </div>
@@ -380,9 +392,21 @@
     <div class="modal">
       <button class="modal-cerrar" id="btnCerrarModalLogin" title="Cerrar">✕</button>
       <img src="../../assets/images/depmoron.png" class="modal-escudo" alt="">
-      <h2>Iniciar sesión con Microsoft</h2>
-      <p class="modal-bajada">Usá tu cuenta premium de Minecraft: Java Edition.</p>
-      <div id="loginCargando" class="login-estado">
+      <h2>Elegí tu cuenta</h2>
+      <p class="modal-bajada">Jugá con tu cuenta premium de Microsoft o entrá en modo offline.</p>
+      <div id="loginInicioZona" class="login-opciones">
+        <button class="btn-primario" id="btnLoginMicrosoft">Iniciar sesión con Microsoft</button>
+        <p class="ayuda">Para cuentas premium de Minecraft: Java Edition. Se abre microsoft.com/link.</p>
+        <div class="separador-login"><span>o</span></div>
+        <div class="offline-caja">
+          <label for="nombreOffline">Modo offline (no premium)</label>
+          <input type="text" id="nombreOffline" maxlength="16" placeholder="Tu nombre de usuario" autocomplete="off">
+          <p class="ayuda">Jugá sin cuenta premium y entrá a servidores con <b>online-mode=false</b>. No sirve para servidores premium.</p>
+          <p class="login-error offline-error" id="offlineError" hidden></p>
+          <button class="btn-secundario" id="btnEntrarOffline">Entrar en modo offline</button>
+        </div>
+      </div>
+      <div id="loginCargando" class="login-estado" hidden>
         <div class="cargador"></div>
         <p>Generando código de inicio de sesión...</p>
       </div>
@@ -404,7 +428,10 @@
       </div>
       <div id="loginErrorZona" class="login-error" hidden>
         <p id="loginErrorTexto"></p>
-        <button class="btn-primario chico" id="btnReintentarLogin">Reintentar</button>
+        <div class="fila-botones centrada">
+          <button class="btn-primario chico" id="btnReintentarLogin">Reintentar</button>
+          <button class="btn-fantasma chico" id="btnVolverLogin">Volver</button>
+        </div>
       </div>
     </div>
   </div>
